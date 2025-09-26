@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package securechannel;
+
+option go_package = "./securechannel";
+
+// SecureChannel service definition
+service SecureChannel {
+  // Attest method for simulated attestation handshake
+  rpc Attest(AttestRequest) returns (AttestResponse);
+  
+  // ProcessRequest method for actual application logic
+  rpc ProcessRequest(AppRequest) returns (AppResponse);
+}
+
+// Message for attestation request
+message AttestRequest {
+  string nonce = 1;
+}
+
+// Message for attestation response
+message AttestResponse {
+  string attestation_document = 1;
+}
+
+// Message for application request
+message AppRequest {
+  string data = 1;
+}
+
+// Message for application response
+message AppResponse {
+  string response = 1;
+}
