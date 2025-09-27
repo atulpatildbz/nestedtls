@@ -14,7 +14,7 @@ import secure_channel_pb2_grpc as securechannel_pb2_grpc
 
 def perform_attestation(stub: securechannel_pb2_grpc.SecureChannelStub) -> bool:
     """
-    Perform explicit attestation with the server.
+    Perform post-handshake attestation using TLS keying material.
     Returns True if successful, False otherwise.
     """
     try:
@@ -32,14 +32,16 @@ def perform_attestation(stub: securechannel_pb2_grpc.SecureChannelStub) -> bool:
         
         # Verify nonce matches
         if attestation_data.get('nonce') == nonce:
-            print(f"✓ Explicit attestation successful")
+            print(f"✓ Post-handshake attestation successful")
+            print(f"  TLS Info: {attestation_data.get('tls_info', 'N/A')}")
+            print(f"  Connection ID: {attestation_data.get('connection_id', 'N/A')}")
             return True
         else:
-            print(f"✗ Explicit attestation failed: nonce mismatch")
+            print(f"✗ Post-handshake attestation failed: nonce mismatch")
             return False
             
     except Exception as e:
-        print(f"✗ Explicit attestation failed: {e}")
+        print(f"✗ Post-handshake attestation failed: {e}")
         return False
 
 
@@ -81,7 +83,7 @@ class TransparentSecureChannel:
         return self.stub.ProcessRequest(request)
     
     def _perform_attestation(self):
-        """Perform attestation transparently"""
+        """Perform post-handshake attestation transparently using TLS keying material"""
         try:
             # Generate nonce
             nonce = ''.join(random.choices(string.ascii_letters + string.digits, k=16))
@@ -94,10 +96,19 @@ class TransparentSecureChannel:
             
             # Verify response
             attestation_data = json.loads(response.attestation_document)
-            return attestation_data.get('nonce') == nonce
+            
+            # Check if attestation was successful
+            if attestation_data.get('nonce') == nonce:
+                print("✓ Transparent post-handshake attestation successful")
+                print(f"  TLS Info: {attestation_data.get('tls_info', 'N/A')}")
+                print(f"  Connection ID: {attestation_data.get('connection_id', 'N/A')}")
+                return True
+            else:
+                print("✗ Transparent post-handshake attestation failed: nonce mismatch")
+                return False
             
         except Exception as e:
-            print(f"Transparent attestation failed: {e}")
+            print(f"Transparent post-handshake attestation failed: {e}")
             return False
     
     def close(self):

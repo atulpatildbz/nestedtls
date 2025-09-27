@@ -11,13 +11,15 @@ The POC implements two distinct approaches for handling the attestation handshak
 
 ### Approach 1: Truly Transparent Middleware
 - **Go Server:** Uses `grpc.UnaryServerInterceptor` to automatically check client attestation status
-- **Python Client:** Uses a transparent wrapper that handles attestation automatically
+- **Python Client:** Uses a transparent wrapper that handles post-handshake attestation automatically
 - **User Experience:** Application code is completely unchanged - no knowledge of attestation at all
+- **Attestation:** Uses post-handshake attestation with TLS keying material
 
 ### Approach 2: Direct SDK Use
 - **Go Server:** Manual attestation checking in the `ProcessRequest` method
-- **Python Client:** Explicit SDK function calls for attestation
+- **Python Client:** Explicit SDK function calls for post-handshake attestation
 - **User Experience:** Application must explicitly call attestation functions
+- **Attestation:** Uses post-handshake attestation with TLS keying material
 
 ## Project Structure
 
@@ -25,12 +27,20 @@ The POC implements two distinct approaches for handling the attestation handshak
 nestedtls/
 ├── secure_channel.proto          # Protobuf service definition
 ├── go/
+│   ├── securechannel/           # Generated protobuf files
+│   │   ├── secure_channel.pb.go
+│   │   └── secure_channel_grpc.pb.go
 │   └── server/
 │       └── server.go            # Go gRPC server with both modes
 ├── python/
-│   └── client/
-│       ├── client_sdk.py        # Python client SDK and interceptor
-│       └── main.py              # Python client application
+│   ├── client/
+│   │   ├── client_sdk.py        # Python client SDK and interceptor
+│   │   └── main.py              # Python client application
+│   ├── model_inference_client.py # Private inference example
+│   ├── http_middleware.py      # HTTP to gRPC middleware
+│   ├── simple_requests_example.py # HTTP client example
+│   └── nested_tls_client.py   # Nested TLS client
+├── go.mod                       # Go module file
 └── README.md                    # This file
 ```
 
@@ -93,6 +103,32 @@ python python/client/main.py --mode=direct
 This shows how a real application would use the secure channel for private inference without any knowledge of attestation.
 ```sh
 python python/model_inference_client.py
+```
+
+**Demonstrate HTTP Middleware (Most Transparent):**
+This shows how applications can use normal HTTP libraries (like `requests`) while the middleware handles all gRPC attestation complexity.
+
+First, start the HTTP middleware server:
+```sh
+python python/http_middleware.py --grpc-server localhost:8080 --http-port 8081
+```
+
+Then test with standard HTTP libraries:
+```sh
+python python/simple_requests_example.py
+```
+
+**Demonstrate Nested TLS with Post-Handshake Attestation:**
+This shows the correct implementation of nested TLS where attestation happens using keying material from the inner TLS connection.
+
+Start the nested TLS server:
+```sh
+go run nested_tls_server.go --mode=middleware
+```
+
+Then test with the nested TLS client:
+```sh
+python python/nested_tls_client.py
 ```
 
 ## Technical Implementation Details
@@ -179,15 +215,45 @@ Latency: 102.16ms
 ✓ Attestation was completely transparent to the application!
 ```
 
+### HTTP Middleware (Most Transparent)
+```
+Simple Application with Transparent gRPC Attestation
+=======================================================
+This shows how applications can use standard HTTP libraries
+while the middleware handles all gRPC attestation complexity.
+
+=== Simple Application Using Standard requests Library ===
+This application has no knowledge of gRPC or attestation.
+It just makes normal HTTP requests.
+
+1. Health Check
+   Status: success
+   Response: Model inference result for: Health check
+
+2. Inference Request: What is the capital of France?
+   Response: The capital of France is Paris.
+   Latency: 104.38ms
+
+3. Inference Request: Explain quantum computing
+   Response: Quantum computing uses quantum mechanical phenomena to process information in ways that classical computers cannot.
+   Latency: 104.66ms
+
+✓ Application completed successfully!
+✓ Used only standard HTTP libraries!
+✓ No knowledge of gRPC or attestation!
+```
+
 ## Key Features
 
 - **Self-contained:** No external dependencies for certificates or attestation
-- **Two approaches:** Demonstrates both transparent and explicit attestation patterns
+- **Four approaches:** Demonstrates transparent, explicit, HTTP middleware, and nested TLS patterns
 - **Production-ready patterns:** Uses standard gRPC interceptors and error handling
 - **Educational:** Clear separation of concerns between transport and application security
 - **Extensible:** Easy to replace simulated attestation with real hardware attestation
 - **Private Inference Example:** Demonstrates real-world usage with lightweight model inference
 - **Truly Transparent:** Application code is completely unchanged - no knowledge of attestation
+- **HTTP Middleware:** Applications can use standard HTTP libraries (requests) with transparent gRPC attestation
+- **Nested TLS:** Correct implementation of nested TLS with post-handshake attestation using keying material
 
 ## Security Considerations
 

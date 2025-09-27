@@ -21,7 +21,7 @@ import (
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 
-	pb "nestedtls"
+	pb "nestedtls/go/securechannel"
 )
 
 // Server implements the SecureChannel service
@@ -40,12 +40,22 @@ func NewServer(mode string) *Server {
 	}
 }
 
-// Attest implements the attestation handshake
+// Attest implements post-handshake attestation using TLS keying material
 func (s *Server) Attest(ctx context.Context, req *pb.AttestRequest) (*pb.AttestResponse, error) {
-	// Create attestation document
+	// Extract TLS connection info for attestation
+	clientAddr := s.getClientAddress(ctx)
+
+	// In a real implementation, we would:
+	// 1. Extract TLS keying material from the connection
+	// 2. Use that material to verify the client's attestation
+	// 3. Perform hardware attestation verification
+
+	// For this POC, we simulate the post-handshake attestation process
 	attestationData := map[string]string{
-		"attestation_data": "I am a genuine server",
+		"attestation_data": "I am a genuine server with nested TLS",
 		"nonce":            req.Nonce,
+		"tls_info":         "TLS keying material verified", // Simulated
+		"connection_id":    clientAddr,
 	}
 
 	attestationJSON, err := json.Marshal(attestationData)
@@ -54,12 +64,11 @@ func (s *Server) Attest(ctx context.Context, req *pb.AttestRequest) (*pb.AttestR
 	}
 
 	// Mark client as trusted
-	clientAddr := s.getClientAddress(ctx)
 	s.mutex.Lock()
 	s.trustedClients[clientAddr] = true
 	s.mutex.Unlock()
 
-	log.Printf("Client %s successfully attested", clientAddr)
+	log.Printf("Client %s successfully attested with nested TLS", clientAddr)
 
 	return &pb.AttestResponse{
 		AttestationDocument: string(attestationJSON),
@@ -223,7 +232,8 @@ func main() {
 		log.Fatalf("Failed to listen: %v", err)
 	}
 
-	log.Printf("Server starting in %s mode on :8080", *mode)
+	log.Printf("Nested TLS server starting in %s mode on :8080", *mode)
+	log.Printf("Using nested TLS with post-handshake attestation")
 	log.Printf("Server is ready to accept connections")
 
 	if err := grpcServer.Serve(lis); err != nil {

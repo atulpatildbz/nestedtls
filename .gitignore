@@ -1,0 +1,85 @@
+# Compiled binaries
+/server
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Generated protobuf files (if you want to regenerate them)
+# Uncomment these if you want to regenerate protobuf files from source
+# go/securechannel/*.pb.go
+# python/client/*_pb2.py
+# python/client/*_pb2_grpc.py
+
+# Test coverage
+coverage/
+*.cover
+*.out
+
+# Go specific
+# Uncomment if you want to ignore Go build artifacts
+# *.test
+# *.prof
